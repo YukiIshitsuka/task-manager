@@ -14,7 +14,9 @@ import {
     MenuItem,
     OutlinedInput,
     Box,
-    Chip
+    Chip,
+    FormControlLabel,
+    Checkbox
 } from '@mui/material';
 import type { SelectChangeEvent } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
@@ -28,6 +30,7 @@ interface Task {
     startDate?: string | null;
     dueDate?: string | null;
     assigneeIds: string[];
+    completed?: boolean;
 }
 
 interface Member {
@@ -60,6 +63,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({ open, onClose, onSave, tas
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [dueDate, setDueDate] = useState<Date | null>(null);
     const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
+    const [completed, setCompleted] = useState(false);
     const [error, setError] = useState('');
 
     useEffect(() => {
@@ -70,12 +74,14 @@ export const TaskModal: React.FC<TaskModalProps> = ({ open, onClose, onSave, tas
                 setStartDate(task.startDate ? new Date(task.startDate) : null);
                 setDueDate(task.dueDate ? new Date(task.dueDate) : null);
                 setAssigneeIds(task.assigneeIds || []);
+                setCompleted(task.completed || false);
             } else {
                 setTitle('');
                 setDescription('');
                 setStartDate(null);
                 setDueDate(null);
                 setAssigneeIds([]);
+                setCompleted(false);
             }
             setError('');
         }
@@ -101,6 +107,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({ open, onClose, onSave, tas
                 id: task?.id,
                 title,
                 description,
+                completed,
                 startDate: startDate ? startDate.toISOString() : null,
                 dueDate: dueDate ? dueDate.toISOString() : null,
                 assigneeIds
@@ -143,6 +150,20 @@ export const TaskModal: React.FC<TaskModalProps> = ({ open, onClose, onSave, tas
                                 onChange={(e) => setDescription(e.target.value)}
                             />
                         </Grid>
+                        {task && (
+                            <Grid size={12}>
+                                <FormControlLabel
+                                    control={
+                                        <Checkbox
+                                            checked={completed}
+                                            onChange={(e) => setCompleted(e.target.checked)}
+                                            color="primary"
+                                        />
+                                    }
+                                    label="Completed"
+                                />
+                            </Grid>
+                        )}
                         <Grid size={6}>
                             <DatePicker
                                 label="Start Date"

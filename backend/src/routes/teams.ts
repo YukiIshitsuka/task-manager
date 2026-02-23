@@ -50,13 +50,56 @@ app.post('/', async (c) => {
     return c.json(newTeam, 201);
 });
 
-// ... (List Teams, Add Member, Get Team Tasks, Create Team Task, Get Team Members remain same) ...
-// Actually, I need to keep the file content intact. I will replace specific blocks or just the routes I touch.
-// But replace_file_content replaces a chunk. I should be careful not to delete other routes.
-// The instruction says "Update create team and create project routes".
-// I will target the specific routes using StartLine/EndLine logic or TargetContent, but since they are far apart, I might need multiple calls or one big replace if I cover the whole file?
-// No, I should use `multi_replace_file_content` or just separate calls.
-// Since `teams.ts` has `Create Team` at top and `Create Project` at bottom, I will use `multi_replace_file_content`.
+// Get Team Details
+app.get('/:id', async (c) => {
+    const teamId = c.req.param('id');
+    const payload = c.get('jwtPayload');
+    const userId = payload.id as string;
+
+    const [member] = await db.select().from(teamMembers)
+        .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId)));
+
+    if (!member) return c.json({ error: 'Not a member' }, 403);
+
+    const [team] = await db.select().from(teams).where(eq(teams.id, teamId));
+    if (!team) return c.json({ error: 'Team not found' }, 404);
+
+    return c.json(team);
+});
+
+// Update Team
+app.put('/:id', async (c) => {
+    const teamId = c.req.param('id');
+    const payload = c.get('jwtPayload');
+    const userId = payload.id as string;
+    const { name, memberIds } = await c.req.json();
+
+    const [member] = await db.select().from(teamMembers)
+        .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId)));
+
+    if (!member) return c.json({ error: 'Not a member' }, 403);
+
+    if (name) {
+        await db.update(teams).set({ name }).where(eq(teams.id, teamId));
+    }
+
+    if (memberIds && Array.isArray(memberIds)) {
+        await db.delete(teamMembers).where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.role, 'member')));
+
+        const uniqueMembers = [...new Set(memberIds as string[])].filter(id => id !== userId && id !== member.userId);
+        if (uniqueMembers.length > 0) {
+            await db.insert(teamMembers).values(
+                uniqueMembers.map((uid: string) => ({
+                    teamId,
+                    userId: uid,
+                    role: 'member'
+                }))
+            );
+        }
+    }
+
+    return c.json({ success: true });
+});
 
 
 // List Teams

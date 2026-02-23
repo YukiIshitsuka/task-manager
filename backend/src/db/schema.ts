@@ -44,6 +44,7 @@ export const projects = pgTable('projects', {
     id: uuid('id').defaultRandom().primaryKey(),
     name: text('name').notNull(),
     description: text('description'),
+    status: text('status').default('active').notNull(),
     teamId: uuid('team_id').references(() => teams.id).notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
 });

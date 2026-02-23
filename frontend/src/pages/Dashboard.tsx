@@ -2,10 +2,10 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Link } from 'react-router-dom';
-import { Container, Grid, Paper, Typography, Button, Box, IconButton, AppBar, Toolbar, FormControl, InputLabel, Select, MenuItem } from '@mui/material';
+import { Container, Grid, Paper, Typography, Button, Box, FormControl, InputLabel, Select, MenuItem } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import LogoutIcon from '@mui/icons-material/Logout';
 import { TaskGantt } from '../components/TaskGantt';
+import { Layout } from '../components/Layout';
 
 import type { Task, Project, User } from '../types';
 import { CreateTeamModal } from '../components/CreateTeamModal';
@@ -19,7 +19,7 @@ interface Team {
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
 export const Dashboard: React.FC = () => {
-    const { user, logout } = useAuth();
+    const { user } = useAuth();
     const [teams, setTeams] = useState<Team[]>([]);
     const [createModalOpen, setCreateModalOpen] = useState(false);
 
@@ -121,19 +121,7 @@ export const Dashboard: React.FC = () => {
     };
 
     return (
-        <Box sx={{ flexGrow: 1 }}>
-            <AppBar position="static">
-                <Toolbar>
-                    <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
-                        Task Manager
-                    </Typography>
-                    <Typography sx={{ mr: 2 }}>{user?.username}</Typography>
-                    <IconButton color="inherit" onClick={logout}>
-                        <LogoutIcon />
-                    </IconButton>
-                </Toolbar>
-            </AppBar>
-
+        <Layout>
             <Container maxWidth="lg" sx={{ mt: 4 }}>
                 <Grid container spacing={4}>
                     <Grid size={12}>
@@ -215,7 +203,7 @@ export const Dashboard: React.FC = () => {
 
                             {/* Gantt */}
                             {loadingTasks ? <Typography>Loading...</Typography> : (
-                                <TaskGantt tasks={tasks} onTaskClick={handleTaskClick} />
+                                <TaskGantt tasks={tasks} onTaskClick={handleTaskClick} currentUserId={user?.id} />
                             )}
                         </Paper>
                     </Grid>
@@ -227,6 +215,6 @@ export const Dashboard: React.FC = () => {
                     onSave={handleCreateTeam}
                 />
             </Container>
-        </Box>
+        </Layout>
     );
 };

@@ -8,9 +8,10 @@ import '../assets/frappe-gantt.css';
 interface TaskGanttProps {
     tasks: Task[];
     onTaskClick: (task: Task) => void;
+    currentUserId?: string;
 }
 
-export const TaskGantt: React.FC<TaskGanttProps> = ({ tasks, onTaskClick }) => {
+export const TaskGantt: React.FC<TaskGanttProps> = ({ tasks, onTaskClick, currentUserId }) => {
     const ganttRef = useRef<HTMLDivElement>(null);
     const ganttInstance = useRef<Gantt | null>(null);
 
@@ -28,6 +29,15 @@ export const TaskGantt: React.FC<TaskGanttProps> = ({ tasks, onTaskClick }) => {
             // Ensure end date is strictly after start date for frappe-gantt
             const validEnd = end > start ? end : new Date(start.getTime() + 24 * 60 * 60 * 1000);
 
+            let customClass = '';
+            if (t.completed) {
+                customClass = 'gantt-task-completed';
+            } else if (currentUserId && t.assigneeIds?.includes(currentUserId)) {
+                customClass = 'gantt-task-own';
+            } else if (currentUserId && t.assigneeIds && t.assigneeIds.length > 0) {
+                customClass = 'gantt-task-others';
+            }
+
             return {
                 id: t.id,
                 name: t.title,
@@ -35,7 +45,7 @@ export const TaskGantt: React.FC<TaskGanttProps> = ({ tasks, onTaskClick }) => {
                 end: validEnd.toISOString().split('T')[0],
                 progress: t.completed ? 100 : 0,
                 dependencies: '', // Future: Support dependencies
-                custom_class: t.completed ? 'gantt-task-completed' : '' // Optional custom styling
+                custom_class: customClass // Optional custom styling
             };
         });
 
@@ -70,7 +80,7 @@ export const TaskGantt: React.FC<TaskGanttProps> = ({ tasks, onTaskClick }) => {
             // if (ganttRef.current) ganttRef.current.innerHTML = '';
         }
 
-    }, [tasks, onTaskClick]);
+    }, [tasks, onTaskClick, currentUserId]);
 
     if (tasks.length === 0) {
         return <Box sx={{ p: 2 }}>No tasks to display in Gantt chart.</Box>;
@@ -82,6 +92,10 @@ export const TaskGantt: React.FC<TaskGanttProps> = ({ tasks, onTaskClick }) => {
             <style>
                 {`
                     .gantt-task-completed .bar-progress { fill: #4caf50; }
+                    .gantt-task-completed .bar { fill: #a5d6a7; stroke: #a5d6a7; }
+                    .gantt-task-completed .bar-label { text-decoration: line-through; opacity: 0.7; }
+                    .gantt-task-own .bar { fill: #2196f3; stroke: #2196f3; }
+                    .gantt-task-others .bar { fill: #e0e0e0; stroke: #e0e0e0; }
                     .gantt .bar-label { fill: #333; }
                 `}
             </style>
